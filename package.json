@@ -1,8 +1,8 @@
 {
   "name": "com.monster.github",
-  "version": "1.1.25",
+  "version": "1.1.26",
   "private": true,
-  "description": "A GitHub-inspired Halo theme developed by monster.",
+  "description": "由 Monster 开发的 GitHub 风格 Halo 主题。",
   "author": "monster",
   "type": "module",
   "scripts": {

@@ -46,6 +46,13 @@ type Photo = {
   };
 };
 
+type SponsorActivity = {
+  name: string;
+  amount: string;
+  date: string;
+  message: string;
+};
+
 type ListResult<T> = {
   items?: T[];
   totalPages?: number;
@@ -66,6 +73,7 @@ type ActivityKind =
   | "category-created"
   | "moment-published"
   | "photo-added"
+  | "sponsor-added"
   | "tag-created";
 
 type SiteActivity = Omit<Contribution, "kind"> & {
@@ -205,6 +213,37 @@ const getMomentTitle = (moment: Moment, isChinese: boolean) => {
   return content.length > 60 ? `${content.slice(0, 60)}...` : content;
 };
 
+const getSponsorActivities = (root: HTMLElement) => {
+  const bulk = root.querySelector<HTMLElement>("[data-sponsor-activity-bulk]")?.textContent || "";
+  const bulkEntries = bulk.split(/\r?\n/).map((line) => {
+    const [name = "", amount = "", date = "", message = ""] = line.split("|");
+    return { name: name.trim(), amount: amount.trim(), date: date.trim(), message: message.trim() };
+  });
+  const configuredEntries = Array.from(
+    root.querySelectorAll<HTMLElement>("[data-sponsor-activity-entry]"),
+  ).map((element) => ({
+    name: element.dataset.name?.trim() || "",
+    amount: element.dataset.amount?.trim() || "",
+    date: element.dataset.date?.trim() || "",
+    message: element.dataset.message?.trim() || "",
+  }));
+
+  return [...configuredEntries, ...bulkEntries]
+    .filter((entry) => entry.name && entry.date)
+    .map((entry) => {
+      const detail = [entry.amount && `¥${entry.amount}`, entry.message]
+        .filter(Boolean)
+        .join(" · ");
+      return createSiteActivity(
+        entry.date,
+        "sponsor-added",
+        detail ? `${entry.name}（${detail}）` : entry.name,
+        "/sponsor",
+      );
+    })
+    .filter((activity): activity is SiteActivity => Boolean(activity));
+};
+
 const createSiteActivity = (
   value: string | undefined,
   kind: ActivityKind,
@@ -226,6 +265,7 @@ const getSiteActivities = (
   tags: ContentTaxonomy[],
   categories: ContentTaxonomy[],
   photos: Photo[],
+  sponsors: SiteActivity[],
   isChinese: boolean,
 ) => {
   const activities: Array<SiteActivity | undefined> = [
@@ -269,6 +309,7 @@ const getSiteActivities = (
         photo.spec?.url || photo.status?.permalink || "/photos",
       ),
     ),
+    ...sponsors,
   ];
 
   return activities
@@ -283,6 +324,7 @@ const getActivityLabels = (isChinese: boolean): Record<ActivityKind, string> =>
         "moment-published": "发布了瞬间",
         "photo-added": "添加了图库内容",
         published: "发布了文章",
+        "sponsor-added": "收到赞助",
         "tag-created": "创建了标签",
         updated: "更新了文章",
       }
@@ -291,6 +333,7 @@ const getActivityLabels = (isChinese: boolean): Record<ActivityKind, string> =>
         "moment-published": "Published a moment",
         "photo-added": "Added a photo",
         published: "Published a post",
+        "sponsor-added": "Received a sponsorship",
         "tag-created": "Created a tag",
         updated: "Updated a post",
       };
@@ -300,6 +343,7 @@ const activityIcons: Record<ActivityKind, string> = {
   "moment-published": "lucide:message-circle-plus",
   "photo-added": "lucide:image-plus",
   published: "lucide:file-plus-2",
+  "sponsor-added": "lucide:heart-handshake",
   "tag-created": "lucide:tag",
   updated: "lucide:file-pen-line",
 };
@@ -535,7 +579,15 @@ const setupContributions = async () => {
       fetchOptional<ContentTaxonomy>(categoriesEndpoint),
       fetchOptional<Photo>(photosEndpoint),
     ]);
-    const siteActivities = getSiteActivities(posts, moments, tags, categories, photos, isChinese);
+    const siteActivities = getSiteActivities(
+      posts,
+      moments,
+      tags,
+      categories,
+      photos,
+      getSponsorActivities(root),
+      isChinese,
+    );
     const currentYear = new Date().getFullYear();
     const earliestYear = Math.min(
       currentYear,

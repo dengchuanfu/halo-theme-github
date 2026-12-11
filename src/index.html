@@ -37,8 +37,8 @@
         </h2>
         <span
           class="contribution-source"
-          th:text="${theme.config.basic.contribution_graph_english == true ? 'Posts, moments, tags, categories, and photos' : '文章、瞬间、标签、分类和图库'}"
-          >Posts, moments, tags, categories, and photos</span
+          th:text="${theme.config.basic.contribution_graph_english == true ? 'Posts, moments, sponsors, tags, categories, and photos' : '文章、瞬间、赞助、标签、分类和图库'}"
+          >Posts, moments, sponsors, tags, categories, and photos</span
         >
       </div>
       <div class="contribution-panel">
@@ -128,5 +128,13 @@
         </button>
       </nav>
     </section>
+    <div class="sponsor-activity-data" hidden>
+      <pre data-sponsor-activity-bulk th:text="${theme.config.sponsor.supporter_lines}"></pre>
+      <span
+        data-sponsor-activity-entry
+        th:each="supporter : ${theme.config.sponsor.supporters}"
+        th:attr="data-name=${supporter.name}, data-amount=${supporter.amount}, data-date=${supporter.date}, data-message=${supporter.message}"
+      ></span>
+    </div>
   </div>
 </include>
